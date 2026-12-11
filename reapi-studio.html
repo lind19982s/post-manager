@@ -2,12 +2,14 @@
 <html lang="sq">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>REAPI Studio PRO</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#07080c;--bg2:#0e1117;--bg3:#161b26;--bg4:#1e2535;--ac:#8b5cf6;--ac2:#06b6d4;--acg:linear-gradient(135deg,#8b5cf6,#06b6d4);--gr:#10b981;--rd:#ef4444;--yl:#f59e0b;--or:#f97316;--tx:#e2e8f0;--tx2:#cbd5e1;--mu:#475569;--br:#1e293b;--br2:#334155}
-body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 
 .topbar{background:var(--bg2);border-bottom:1px solid var(--br);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
 .topbar-left{display:flex;align-items:center;gap:14px}
@@ -904,6 +906,7 @@ function generate() {
   }).catch(function(err){
     var code = err.code||err.error_code||(err.error&&err.error.code)||err.status||'?';
     var msg = err.message||err.error_message||(err.error&&err.error.message)||'';
+    if(!msg&&String(code)==='?')msg='Failed to fetch - kontrollo API key dhe lidhjen e internetit';
     if (String(code)==='80006'||msg.indexOf('content review')>-1) {
       toast('ERROR 80006: Inputi nuk kaloi content review. Ndrysho promptin ose imazhin/videon.','error');
     } else {
