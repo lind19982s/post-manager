@@ -403,15 +403,26 @@ var DONE = [];
 var pollId = null;
 var generating = false;
 
+// CORS proxy - needed when running from file:// protocol
+var CORS_PROXIES=['https://corsproxy.io/?url=','https://api.codetabs.com/v1/proxy?quest='];
+var activeCorsProxy=0;
+function needsProxy(){return window.location.protocol==='file:';}
+function proxyUrl(url){return needsProxy()?CORS_PROXIES[activeCorsProxy]+encodeURIComponent(url):url;}
+
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // FILE UPLOAD (multi-service fallback)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function formatSize(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB';}
 
 var UPLOAD_SERVICES=[
-  {name:'0x0.st',url:'https://0x0.st',field:'file',extra:{},parse:function(t){var u=t.trim();return u.startsWith('http')?u:null;}},
-  {name:'tmpfiles.org',url:'https://tmpfiles.org/api/v1/upload',field:'file',extra:{},parse:function(t){try{var d=JSON.parse(t);if(d.data&&d.data.url)return d.data.url.replace('tmpfiles.org/','tmpfiles.org/dl/');}catch(e){}return null;}},
-  {name:'catbox.moe',url:'https://catbox.moe/user/api.php',field:'fileToUpload',extra:{reqtype:'fileupload'},parse:function(t){var u=t.trim();return u.startsWith('http')?u:null;}}
+  {name:'telegra.ph',url:'https://telegra.ph/upload',field:'file',extra:{},noProxy:true,maxMB:5,
+    parse:function(t){try{var d=JSON.parse(t);if(Array.isArray(d)&&d[0]&&d[0].src)return 'https://telegra.ph'+d[0].src;}catch(e){}return null;}},
+  {name:'0x0.st',url:'https://0x0.st',field:'file',extra:{},noProxy:false,maxMB:200,
+    parse:function(t){var u=t.trim();return u.startsWith('http')?u:null;}},
+  {name:'tmpfiles.org',url:'https://tmpfiles.org/api/v1/upload',field:'file',extra:{},noProxy:false,maxMB:100,
+    parse:function(t){try{var d=JSON.parse(t);if(d.data&&d.data.url)return d.data.url.replace('tmpfiles.org/','tmpfiles.org/dl/');}catch(e){}return null;}},
+  {name:'catbox.moe',url:'https://catbox.moe/user/api.php',field:'fileToUpload',extra:{reqtype:'fileupload'},noProxy:false,maxMB:200,
+    parse:function(t){var u=t.trim();return u.startsWith('http')?u:null;}}
 ];
 
 function uploadFile(file, dzId, inputId){
@@ -433,6 +444,11 @@ function tryUploadService(file,dzId,inputId,serviceIdx){
     return;
   }
   var svc=UPLOAD_SERVICES[serviceIdx];
+  var fileMB=file.size/(1024*1024);
+  if(svc.maxMB&&fileMB>svc.maxMB){
+    tryUploadService(file,dzId,inputId,serviceIdx+1);
+    return;
+  }
   var dz=document.getElementById(dzId);
   var bar=dz.querySelector('.upload-progress-bar');
   var stat=dz.querySelector('.upload-status');
@@ -442,8 +458,9 @@ function tryUploadService(file,dzId,inputId,serviceIdx){
   for(var k in svc.extra)fd.append(k,svc.extra[k]);
   fd.append(svc.field,file);
 
+  var uploadUrl=svc.noProxy?svc.url:proxyUrl(svc.url);
   var xhr=new XMLHttpRequest();
-  xhr.open('POST',svc.url);
+  xhr.open('POST',uploadUrl);
   xhr.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);if(bar)bar.style.width=p+'%';if(stat)stat.textContent='Duke ngarkuar ne '+svc.name+'... '+p+'%';}};
   xhr.onload=function(){
     var url=svc.parse(xhr.responseText||'');
@@ -709,9 +726,11 @@ function testApi() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function apiFetch(method, path, body) {
   if (!CFG.key) return Promise.reject({message:'Vendos API Key!'});
+  var targetUrl = CFG.url + path;
+  var fetchUrl = proxyUrl(targetUrl);
   var opts = { method:method, headers:{'Authorization':'Bearer '+CFG.key,'Content-Type':'application/json'} };
   if (body) opts.body = JSON.stringify(body);
-  return fetch(CFG.url + path, opts).then(function(r){
+  return fetch(fetchUrl, opts).then(function(r){
     if (!r.ok) {
       return r.json().catch(function(){return {}}).then(function(j){
         j.status = r.status;
@@ -719,6 +738,12 @@ function apiFetch(method, path, body) {
       });
     }
     return r.json();
+  }).catch(function(err){
+    if(needsProxy()&&activeCorsProxy<CORS_PROXIES.length-1){
+      activeCorsProxy++;
+      return apiFetch(method,path,body);
+    }
+    throw err;
   });
 }
 
