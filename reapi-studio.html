@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="sq">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>REAPI Studio PRO</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#07080c;--bg2:#0e1117;--bg3:#161b26;--bg4:#1e2535;--ac:#8b5cf6;--ac2:#06b6d4;--acg:linear-gradient(135deg,#8b5cf6,#06b6d4);--gr:#10b981;--rd:#ef4444;--yl:#f59e0b;--or:#f97316;--tx:#e2e8f0;--tx2:#cbd5e1;--mu:#475569;--br:#1e293b;--br2:#334155}
+body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+
+.topbar{background:var(--bg2);border-bottom:1px solid var(--br);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50;backdrop-filter:blur(12px)}
+.topbar-left{display:flex;align-items:center;gap:14px}
+.logo-mark{width:34px;height:34px;border-radius:9px;background:var(--acg);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px;color:#fff;letter-spacing:-0.5px}
+.logo-name{font-size:17px;font-weight:800;letter-spacing:-.3px}
+.logo-name b{background:var(--acg);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.topbar-right{display:flex;align-items:center;gap:16px}
+.credit-pill{background:var(--bg3);border:1px solid var(--br2);border-radius:20px;padding:6px 14px;display:flex;align-items:center;gap:8px}
+.credit-dot{width:7px;height:7px;border-radius:50%;background:var(--gr);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.credit-num{font-size:14px;font-weight:700;font-family:'SF Mono',monospace;color:var(--ac2)}
+.credit-label{font-size:10px;color:var(--mu)}
+.status-pill{font-size:11px;padding:4px 10px;border-radius:12px;font-weight:600}
+.status-ready{background:#10b98118;color:var(--gr);border:1px solid #10b98130}
+.status-busy{background:#f59e0b18;color:var(--yl);border:1px solid #f59e0b30}
+
+.main{display:grid;grid-template-columns:380px 1fr;min-height:calc(100vh - 56px)}
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+
+.sidebar{background:var(--bg2);border-right:1px solid var(--br);padding:20px;overflow-y:auto;max-height:calc(100vh - 56px);position:sticky;top:56px}
+.content{padding:24px;overflow-y:auto}
+
+.section{margin-bottom:16px}
+.section-head{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--mu);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.section-head::after{content:'';flex:1;height:1px;background:var(--br)}
+
+label{display:block;font-size:11px;color:var(--mu);font-weight:600;margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--br);border-radius:7px;color:var(--tx);font-size:13px;outline:none;margin-bottom:10px;font-family:inherit;transition:all .2s}
+input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px #8b5cf618}
+input::placeholder,textarea::placeholder{color:var(--mu)}
+textarea{resize:vertical;min-height:60px}
+select{cursor:pointer;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23475569'%3E%3Cpath d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+
+.url-box{position:relative}
+.url-box input{padding-right:70px;font-family:'SF Mono',monospace;font-size:11px}
+.url-actions{position:absolute;right:4px;top:4px;display:flex;gap:3px}
+.url-btn{width:26px;height:26px;border-radius:5px;background:var(--bg4);border:1px solid var(--br);color:var(--mu);cursor:pointer;font-size:11px;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.url-btn:hover{color:var(--tx);border-color:var(--br2)}
+.url-btn.paste:hover{color:var(--ac)}
+.url-btn.clear:hover{color:var(--rd)}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+.toggle-row{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--br)}
+.toggle-row:last-child{border:none}
+.toggle-info{font-size:12px}
+.toggle-sub{font-size:10px;color:var(--mu)}
+.switch{position:relative;width:36px;height:20px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.slider{position:absolute;inset:0;background:var(--bg4);border-radius:10px;cursor:pointer;transition:.25s}
+.slider::before{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.25s}
+.switch input:checked+.slider{background:var(--ac)}
+.switch input:checked+.slider::before{transform:translateX(16px)}
+
+.cost-display{background:var(--bg3);border:1px solid var(--yl);border-radius:10px;padding:12px;margin:12px 0;display:flex;align-items:center;justify-content:space-between}
+.cost-left{display:flex;align-items:center;gap:8px}
+.cost-icon{width:28px;height:28px;border-radius:7px;background:#f59e0b18;display:flex;align-items:center;justify-content:center;font-size:14px}
+.cost-text{font-size:11px;color:var(--yl);font-weight:600}
+.cost-amount{font-size:20px;font-weight:800;font-family:'SF Mono',monospace;color:var(--yl)}
+.cost-credits{font-size:11px;color:var(--mu);margin-top:1px;text-align:right}
+
+.gen-btn{width:100%;padding:14px;border:none;border-radius:10px;background:var(--acg);color:#fff;font-size:15px;font-weight:800;cursor:pointer;transition:all .2s;position:relative;overflow:hidden;letter-spacing:.3px}
+.gen-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px #8b5cf640}
+.gen-btn:active{transform:translateY(0)}
+.gen-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.gen-btn .spinner{display:none;width:18px;height:18px;border:2px solid #fff4;border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;margin-right:8px}
+.gen-btn.loading .spinner{display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.reset-btn{width:100%;padding:10px;border:1px solid var(--br);border-radius:8px;background:var(--bg3);color:var(--tx2);font-size:12px;font-weight:600;cursor:pointer;margin-top:8px;transition:all .15s}
+.reset-btn:hover{border-color:var(--rd);color:var(--rd)}
+
+.card{background:var(--bg2);border:1px solid var(--br);border-radius:12px;overflow:hidden;margin-bottom:14px;transition:all .3s}
+.card-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--br)}
+.card-body{padding:16px}
+.badge{font-size:10px;padding:3px 9px;border-radius:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+.badge-pending{background:#f59e0b15;color:var(--yl);border:1px solid #f59e0b25}
+.badge-processing{background:#8b5cf615;color:var(--ac);border:1px solid #8b5cf625}
+.badge-completed{background:#10b98115;color:var(--gr);border:1px solid #10b98125}
+.badge-failed{background:#ef444415;color:var(--rd);border:1px solid #ef444425}
+
+.progress-track{height:3px;background:var(--bg4);border-radius:2px;overflow:hidden;margin:10px 0}
+.progress-fill{height:100%;border-radius:2px;background:var(--acg);transition:width .6s ease}
+.progress-fill.indeterminate{width:30%!important;animation:slide 1.5s infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(400%)}}
+
+.video-wrap{border-radius:10px;overflow:hidden;background:#000;position:relative;margin-bottom:12px}
+.video-wrap video{width:100%;display:block;max-height:500px;object-fit:contain}
+.video-overlay{position:absolute;bottom:0;left:0;right:0;padding:10px 14px;background:linear-gradient(transparent,#000a);display:flex;justify-content:space-between;align-items:flex-end}
+.video-overlay .info{font-size:11px;color:#fffc}
+.dl-btn{padding:8px 16px;border-radius:7px;border:none;background:var(--acg);color:#fff;font-size:12px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.dl-btn:hover{box-shadow:0 4px 12px #8b5cf640}
+
+.task-meta{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.meta-item{background:var(--bg3);border-radius:6px;padding:6px 10px}
+.meta-label{font-size:9px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px}
+.meta-val{font-size:12px;font-weight:600;margin-top:1px}
+
+.empty{text-align:center;padding:60px 24px;color:var(--mu)}
+.empty-icon{font-size:40px;margin-bottom:12px;opacity:.5}
+.empty-text{font-size:14px;margin-bottom:4px}
+.empty-sub{font-size:12px}
+
+.tabs-inner{display:flex;gap:2px;background:var(--bg3);border-radius:8px;padding:3px;margin-bottom:16px}
+.tab-inner{flex:1;padding:8px;text-align:center;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;color:var(--mu);transition:all .2s}
+.tab-inner.active{background:var(--bg4);color:var(--tx)}
+
+.preview-box{width:100%;aspect-ratio:16/9;border-radius:8px;background:var(--bg3);border:2px dashed var(--br2);display:flex;flex-direction:column;align-items:center;justify-content:center;margin-bottom:12px;overflow:hidden;position:relative}
+.preview-box img,.preview-box video{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
+.preview-label{font-size:11px;color:var(--mu);text-align:center}
+.preview-icon{font-size:28px;margin-bottom:6px;opacity:.4}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--bg3);border:1px solid var(--br2);border-radius:10px;padding:12px 18px;font-size:13px;z-index:999;transform:translateY(80px);opacity:0;transition:all .3s;max-width:400px;box-shadow:0 8px 24px #0008}
+.toast.show{transform:translateY(0);opacity:1}
+.toast-success{border-color:var(--gr)}
+.toast-error{border-color:var(--rd)}
+
+.kbd{font-size:10px;padding:2px 6px;border-radius:4px;background:var(--bg4);border:1px solid var(--br2);color:var(--mu);font-family:monospace}
+
+.btn-sm{padding:6px 12px;border-radius:6px;border:1px solid var(--br);background:var(--bg3);color:var(--tx2);font-size:11px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-sm:hover{border-color:var(--br2);background:var(--bg4)}
+.btn-danger{color:var(--rd);border-color:#ef444430}
+.btn-danger:hover{background:#ef444415}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark">RE</div>
+    <div class="logo-name"><b>REAPI Studio</b> PRO</div>
+  </div>
+  <div class="topbar-right">
+    <div id="api-status" class="status-pill status-ready">READY</div>
+    <div class="credit-pill">
+      <div class="credit-dot"></div>
+      <div>
+        <div class="credit-num" id="credit-val">---</div>
+        <div class="credit-label">credits</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="section">
+      <div class="section-head">Modeli</div>
+      <select id="s-model">
+        <option value="wan3.0-video">Wan 3.0 Video (Rekomanduar)</option>
+        <option value="kling-v3-motion-control">Kling 3.0 Motion Control</option>
+        <option value="kling-3-0">Kling 3.0</option>
+        <option value="doubao-seedance-2.5-face">Seedance 2.5 Face</option>
+      </select>
+    </div>
+
+    <div class="section">
+      <div class="section-head">Reference Image (Personi)</div>
+      <div class="url-box">
+        <input id="s-img" placeholder="https://... foto e personit">
+        <div class="url-actions">
+          <button class="url-btn paste" title="Paste" onclick="pasteField('s-img')">📋</button>
+          <button class="url-btn clear" title="Pastro" onclick="clearField('s-img')">✕</button>
+        </div>
+      </div>
+      <div id="img-preview" class="preview-box">
+        <div class="preview-icon">🖼</div>
+        <div class="preview-label">Vendos URL te fotos se personit</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">Reference Video</div>
+      <div class="url-box">
+        <input id="s-vid" placeholder="https://... video referuese">
+        <div class="url-actions">
+          <button class="url-btn paste" title="Paste" onclick="pasteField('s-vid')">📋</button>
+          <button class="url-btn clear" title="Pastro" onclick="clearField('s-vid')">✕</button>
+        </div>
+      </div>
+      <div id="vid-preview" class="preview-box">
+        <div class="preview-icon">🎬</div>
+        <div class="preview-label">Vendos URL te videos referuese<br><small>Levizjet + audio do kopjohen</small></div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">Audio (Opsionale)</div>
+      <div class="url-box">
+        <input id="s-audio" placeholder="https://... audio e jashtme (mp3)">
+        <div class="url-actions">
+          <button class="url-btn paste" title="Paste" onclick="pasteField('s-audio')">📋</button>
+          <button class="url-btn clear" title="Pastro" onclick="clearField('s-audio')">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">Prompt</div>
+      <textarea id="s-prompt" rows="3" placeholder="Pershkruaj cfare do te ndodhe ne video... (opsionale per reference mode)"></textarea>
+    </div>
+
+    <div class="section">
+      <div class="section-head">Parametrat</div>
+      <div class="row2">
+        <div>
+          <label>Kohezgjatja</label>
+          <select id="s-dur">
+            <option value="2">2s</option>
+            <option value="5" selected>5s</option>
+            <option value="10">10s</option>
+            <option value="15">15s</option>
+            <option value="20">20s</option>
+            <option value="30">30s</option>
+          </select>
+        </div>
+        <div>
+          <label>Rezolucioni</label>
+          <select id="s-res">
+            <option value="1080P" selected>1080P</option>
+            <option value="720P">720P</option>
+            <option value="480P">480P</option>
+          </select>
+        </div>
+      </div>
+      <div class="row2">
+        <div>
+          <label>Madhesia</label>
+          <select id="s-size">
+            <option value="adaptive">Adaptive</option>
+            <option value="16:9">16:9</option>
+            <option value="9:16">9:16 Portrait</option>
+            <option value="1:1">1:1</option>
+            <option value="4:3">4:3</option>
+            <option value="3:4">3:4</option>
+          </select>
+        </div>
+        <div>
+          <label>Seed</label>
+          <input id="s-seed" type="number" value="-1" min="-1">
+        </div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head">Opsionet</div>
+      <div class="toggle-row">
+        <div class="toggle-info">Audio<div class="toggle-sub">Ruaj audion origjinale</div></div>
+        <label class="switch"><input type="checkbox" id="s-audio-on" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">Prompt Extend<div class="toggle-sub">Zgjero promptin automatikisht</div></div>
+        <label class="switch"><input type="checkbox" id="s-extend" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">NSFW Checker<div class="toggle-sub">Kontrollo permbajtjen</div></div>
+        <label class="switch"><input type="checkbox" id="s-nsfw" checked><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">Watermark<div class="toggle-sub">Shto watermark ne video</div></div>
+        <label class="switch"><input type="checkbox" id="s-wm"><span class="slider"></span></label>
+      </div>
+    </div>
+
+    <div class="cost-display">
+      <div class="cost-left">
+        <div class="cost-icon">💰</div>
+        <div class="cost-text">Kostoja</div>
+      </div>
+      <div style="text-align:right">
+        <div class="cost-amount" id="cost-val">~$0.00</div>
+        <div class="cost-credits" id="cost-credits">0 credits</div>
+      </div>
+    </div>
+
+    <button class="gen-btn" id="btn-gen" onclick="generate()">
+      <span class="spinner"></span>
+      GJENERO VIDEO
+    </button>
+    <button class="reset-btn" onclick="resetAll()">Reset te Gjitha</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="tabs-inner">
+      <div class="tab-inner active" data-panel="p-active">Aktive</div>
+      <div class="tab-inner" data-panel="p-done">Te Perfunduara</div>
+      <div class="tab-inner" data-panel="p-settings">Settings</div>
+    </div>
+
+    <!-- ACTIVE TASKS -->
+    <div id="p-active">
+      <div id="active-list">
+        <div class="empty">
+          <div class="empty-icon">🎬</div>
+          <div class="empty-text">Asgje ne pritje</div>
+          <div class="empty-sub">Vendos image + video reference dhe shtyp GJENERO</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPLETED -->
+    <div id="p-done" style="display:none">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+        <button class="btn-sm btn-danger" onclick="clearDone()">Pastro Historine</button>
+      </div>
+      <div id="done-list">
+        <div class="empty">
+          <div class="empty-icon">📂</div>
+          <div class="empty-text">Nuk ka video te perfunduara</div>
+          <div class="empty-sub">Videot e perfunduara do shfaqen ketu</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="p-settings" style="display:none">
+      <div class="card">
+        <div class="card-header"><span style="font-weight:700">API Configuration</span></div>
+        <div class="card-body">
+          <label>REAPI API Key</label>
+          <div style="display:flex;gap:6px;margin-bottom:10px">
+            <input id="cfg-key" type="password" placeholder="sk-..." style="margin:0;flex:1;font-family:monospace">
+            <button class="btn-sm" onclick="toggleVis()" style="flex-shrink:0">👁</button>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Base URL</label>
+              <input id="cfg-url" value="https://api.reapi.ai">
+            </div>
+            <div>
+              <label>Poll Interval (sek)</label>
+              <input id="cfg-poll" type="number" value="8" min="3" max="60">
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <button class="gen-btn" onclick="saveCfg()" style="flex:1;padding:10px;font-size:13px">Ruaj Settings</button>
+            <button class="btn-sm" onclick="testApi()" style="padding:10px 16px">Testo</button>
+          </div>
+          <div id="cfg-msg" style="margin-top:10px;font-size:12px;display:none"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast-el"></div>
+
+<script>
+var CFG = { key:'', url:'https://api.reapi.ai', poll:8 };
+var TASKS = [];
+var DONE = [];
+var pollId = null;
+var generating = false;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// INIT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function init() {
+  loadCfg();
+  TASKS = JSON.parse(localStorage.getItem('reapi_tasks')||'[]');
+  DONE = JSON.parse(localStorage.getItem('reapi_done')||'[]');
+  renderActive();
+  renderDone();
+  calcCost();
+  startPoll();
+
+  document.getElementById('s-img').addEventListener('input', previewImg);
+  document.getElementById('s-vid').addEventListener('input', previewVid);
+  document.getElementById('s-dur').addEventListener('change', calcCost);
+  document.getElementById('s-res').addEventListener('change', calcCost);
+  document.getElementById('s-model').addEventListener('change', calcCost);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// CONFIG
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function loadCfg() {
+  var s = JSON.parse(localStorage.getItem('reapi_pro_cfg')||'{}');
+  CFG.key = s.key||'';
+  CFG.url = s.url||'https://api.reapi.ai';
+  CFG.poll = parseInt(s.poll)||8;
+  document.getElementById('cfg-key').value = CFG.key;
+  document.getElementById('cfg-url').value = CFG.url;
+  document.getElementById('cfg-poll').value = CFG.poll;
+  updateStatus();
+}
+
+function saveCfg() {
+  CFG.key = document.getElementById('cfg-key').value.trim();
+  CFG.url = document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
+  CFG.poll = parseInt(document.getElementById('cfg-poll').value)||8;
+  localStorage.setItem('reapi_pro_cfg', JSON.stringify(CFG));
+  updateStatus();
+  startPoll();
+  toast('Settings u ruajten!','success');
+}
+
+function updateStatus() {
+  var el = document.getElementById('api-status');
+  if (CFG.key) {
+    el.className = 'status-pill status-ready';
+    el.textContent = 'READY';
+  } else {
+    el.className = 'status-pill status-busy';
+    el.textContent = 'NO KEY';
+  }
+}
+
+function toggleVis() {
+  var el = document.getElementById('cfg-key');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function testApi() {
+  saveCfg();
+  var msg = document.getElementById('cfg-msg');
+  msg.style.display = 'block';
+  msg.style.color = 'var(--mu)';
+  msg.textContent = 'Duke testuar...';
+  apiFetch('GET','/v1/tasks/ping').then(function(r){
+    msg.style.color = 'var(--gr)';
+    msg.textContent = 'Lidhja funksionon! API eshte aktive.';
+  }).catch(function(e){
+    if (e.status === 404) {
+      msg.style.color = 'var(--gr)';
+      msg.textContent = 'API eshte aktive! (404 eshte normale per ping)';
+    } else if (e.status === 401) {
+      msg.style.color = 'var(--rd)';
+      msg.textContent = 'API Key nuk eshte e vlefshme!';
+    } else {
+      msg.style.color = 'var(--yl)';
+      msg.textContent = 'Pergjigje: ' + (e.status||e.message||JSON.stringify(e));
+    }
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// API
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function apiFetch(method, path, body) {
+  if (!CFG.key) return Promise.reject({message:'Vendos API Key!'});
+  var opts = { method:method, headers:{'Authorization':'Bearer '+CFG.key,'Content-Type':'application/json'} };
+  if (body) opts.body = JSON.stringify(body);
+  return fetch(CFG.url + path, opts).then(function(r){
+    if (!r.ok) {
+      return r.json().catch(function(){return {}}).then(function(j){
+        j.status = r.status;
+        throw j;
+      });
+    }
+    return r.json();
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PREVIEW
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function previewImg() {
+  var url = document.getElementById('s-img').value.trim();
+  var box = document.getElementById('img-preview');
+  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+    box.innerHTML = '<img src="'+url+'" onerror="this.parentNode.innerHTML=\'<div class=preview-icon>⚠</div><div class=preview-label>Imazhi nuk u gjet</div>\'">';
+  } else {
+    box.innerHTML = '<div class="preview-icon">🖼</div><div class="preview-label">Vendos URL te fotos se personit</div>';
+  }
+}
+
+function previewVid() {
+  var url = document.getElementById('s-vid').value.trim();
+  var box = document.getElementById('vid-preview');
+  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+    box.innerHTML = '<video src="'+url+'" controls muted onerror="this.parentNode.innerHTML=\'<div class=preview-icon>⚠</div><div class=preview-label>Video nuk u gjet</div>\'"></video>';
+  } else {
+    box.innerHTML = '<div class="preview-icon">🎬</div><div class="preview-label">Vendos URL te videos referuese<br><small>Levizjet + audio do kopjohen</small></div>';
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// COST
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+var PRICES = {
+  'wan3.0-video': {base:0.08, perSec:0.04},
+  'kling-v3-motion-control': {base:0.10, perSec:0.05},
+  'kling-3-0': {base:0.08, perSec:0.04},
+  'doubao-seedance-2.5-face': {base:0.06, perSec:0.03}
+};
+
+function calcCost() {
+  var model = document.getElementById('s-model').value;
+  var dur = parseInt(document.getElementById('s-dur').value)||5;
+  var res = document.getElementById('s-res').value;
+  var p = PRICES[model]||{base:0.08,perSec:0.04};
+  var resMult = res==='1080P'?1.5:res==='720P'?1:0.7;
+  var cost = (p.base + p.perSec * dur) * resMult;
+  var credits = Math.round(cost * 1000);
+  document.getElementById('cost-val').textContent = '~$'+cost.toFixed(3);
+  document.getElementById('cost-credits').textContent = credits + ' credits';
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// GENERATE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function generate() {
+  if (generating) return;
+  if (!CFG.key) { toast('Vendos API Key ne Settings!','error'); return; }
+
+  var model = document.getElementById('s-model').value;
+  var prompt = document.getElementById('s-prompt').value.trim();
+  var imgUrl = document.getElementById('s-img').value.trim();
+  var vidUrl = document.getElementById('s-vid').value.trim();
+  var audioUrl = document.getElementById('s-audio').value.trim();
+  var dur = parseInt(document.getElementById('s-dur').value);
+  var res = document.getElementById('s-res').value;
+  var size = document.getElementById('s-size').value;
+  var seed = parseInt(document.getElementById('s-seed').value);
+  var audio = document.getElementById('s-audio-on').checked;
+  var extend = document.getElementById('s-extend').checked;
+  var nsfw = document.getElementById('s-nsfw').checked;
+  var wm = document.getElementById('s-wm').checked;
+
+  if (!imgUrl && !prompt) { toast('Vendos image URL ose shkruaj prompt!','error'); return; }
+
+  var body = {
+    model: model,
+    prompt: prompt || 'Generate video with reference character, same movements and audio',
+    duration: dur,
+    resolution: res,
+    size: size,
+    audio: audio,
+    watermark: wm,
+    prompt_extend: extend,
+    nsfw_checker: nsfw,
+    seed: seed
+  };
+
+  if (imgUrl) body.image_urls = [imgUrl];
+  if (vidUrl) body.video_urls = [vidUrl];
+  if (audioUrl) body.audio_urls = [audioUrl];
+
+  if (imgUrl && vidUrl) {
+    body.generation_type = 'reference';
+  } else if (imgUrl) {
+    body.generation_type = 'frame';
+  }
+
+  generating = true;
+  var btn = document.getElementById('btn-gen');
+  btn.classList.add('loading');
+  btn.querySelector('.spinner').style.display = 'inline-block';
+  btn.disabled = true;
+  document.getElementById('api-status').className = 'status-pill status-busy';
+  document.getElementById('api-status').textContent = 'SENDING...';
+
+  apiFetch('POST','/v1/videos/generations', body).then(function(data){
+    var taskId = data.id || data.task_id || (data.data&&(data.data.id||data.data.task_id)) || '';
+    if (!taskId) { toast('Pergjigje e papritur: '+JSON.stringify(data).substring(0,100),'error'); return; }
+
+    TASKS.push({
+      id: taskId,
+      model: model,
+      prompt: prompt||'(reference mode)',
+      imgUrl: imgUrl,
+      vidUrl: vidUrl,
+      status: 'pending',
+      created: Date.now(),
+      duration: dur,
+      resolution: res,
+      size: size
+    });
+    saveTasks();
+    renderActive();
+    startPoll();
+    toast('Video po gjenerohet! ID: '+taskId.substring(0,16)+'...','success');
+    switchPanel('p-active');
+  }).catch(function(err){
+    var code = err.code||err.error_code||(err.error&&err.error.code)||err.status||'?';
+    var msg = err.message||err.error_message||(err.error&&err.error.message)||'';
+    if (String(code)==='80006'||msg.indexOf('content review')>-1) {
+      toast('ERROR 80006: Inputi nuk kaloi content review. Ndrysho promptin ose imazhin/videon.','error');
+    } else {
+      toast('Error '+code+': '+msg,'error');
+    }
+  }).finally(function(){
+    generating = false;
+    btn.classList.remove('loading');
+    btn.disabled = false;
+    updateStatus();
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// POLLING
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function startPoll() {
+  if (pollId) clearInterval(pollId);
+  var pending = TASKS.filter(function(t){return t.status!=='completed'&&t.status!=='failed'});
+  if (!pending.length) return;
+  pollAll();
+  pollId = setInterval(pollAll, CFG.poll * 1000);
+}
+
+function stopPoll() { if (pollId){clearInterval(pollId);pollId=null;} }
+
+function pollAll() {
+  var pending = TASKS.filter(function(t){return t.status!=='completed'&&t.status!=='failed'});
+  if (!pending.length) { stopPoll(); return; }
+  pending.forEach(function(task){
+    apiFetch('GET','/v1/tasks/'+task.id).then(function(data){
+      var d = data.data||data;
+      var st = d.status||data.status||'unknown';
+
+      if (st==='completed'||st==='succeed'||st==='done') {
+        task.status = 'completed';
+        task.completedAt = Date.now();
+        var out = d.output||d.result||d;
+        task.videoUrls = out.video_urls||out.videos||[];
+        if (typeof task.videoUrls==='string') task.videoUrls = [task.videoUrls];
+        if (!task.videoUrls.length && out.video_url) task.videoUrls = [out.video_url];
+
+        DONE.unshift({
+          id:task.id, model:task.model, prompt:task.prompt,
+          videoUrls:task.videoUrls, created:task.created,
+          completed:Date.now(), duration:task.duration,
+          resolution:task.resolution, imgUrl:task.imgUrl
+        });
+        saveDone();
+        toast('Video perfundoi! "'+task.prompt.substring(0,25)+'..."','success');
+      } else if (st==='failed'||st==='error') {
+        task.status = 'failed';
+        task.error = d.error||d.message||(d.output&&d.output.error)||'Video deshtoi';
+        toast('Video deshtoi: '+(typeof task.error==='string'?task.error:JSON.stringify(task.error)).substring(0,60),'error');
+      } else {
+        task.status = st;
+      }
+      saveTasks();
+      renderActive();
+    }).catch(function(){});
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// RENDER ACTIVE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderActive() {
+  var el = document.getElementById('active-list');
+  if (!TASKS.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🎬</div><div class="empty-text">Asgje ne pritje</div><div class="empty-sub">Vendos image + video reference dhe shtyp GJENERO</div></div>';
+    return;
+  }
+  var html = '';
+  for (var i=TASKS.length-1;i>=0;i--) {
+    var t = TASKS[i];
+    var sc = t.status==='completed'?'completed':t.status==='failed'?'failed':(t.status==='processing'||t.status==='running')?'processing':'pending';
+    var sl = {completed:'Perfunduar',failed:'Deshtoi',processing:'Duke punuar',pending:'Ne pritje',running:'Duke punuar',queued:'Ne radhe'}[t.status]||t.status;
+    var elapsed = Math.round((Date.now()-t.created)/1000);
+    var tStr = elapsed<60?elapsed+'s':Math.floor(elapsed/60)+'m '+elapsed%60+'s';
+
+    html += '<div class="card">';
+    html += '<div class="card-header"><span style="font-weight:700;font-size:13px">'+t.model+'</span><span class="badge badge-'+sc+'">'+sl+'</span></div>';
+    html += '<div class="card-body">';
+
+    if (sc==='processing'||sc==='pending') {
+      html += '<div class="progress-track"><div class="progress-fill '+(sc==='processing'?'indeterminate':'')+'" style="width:'+(sc==='pending'?'15':'50')+'%"></div></div>';
+    }
+
+    html += '<div style="font-size:12px;color:var(--tx2);margin-bottom:8px">'+((t.prompt||'').substring(0,80)||(t.imgUrl?'Image reference':'—'))+'</div>';
+
+    html += '<div class="task-meta">';
+    html += '<div class="meta-item"><div class="meta-label">Kohezgjatja</div><div class="meta-val">'+(t.duration||'?')+'s</div></div>';
+    html += '<div class="meta-item"><div class="meta-label">Rezolucioni</div><div class="meta-val">'+(t.resolution||'?')+'</div></div>';
+    html += '<div class="meta-item"><div class="meta-label">Koha</div><div class="meta-val">'+tStr+'</div></div>';
+    html += '<div class="meta-item"><div class="meta-label">ID</div><div class="meta-val" style="font-size:10px;font-family:monospace">'+t.id.substring(0,14)+'</div></div>';
+    html += '</div>';
+
+    if (t.status==='completed' && t.videoUrls && t.videoUrls.length) {
+      for (var v=0;v<t.videoUrls.length;v++) {
+        html += '<div class="video-wrap"><video src="'+t.videoUrls[v]+'" controls></video>';
+        html += '<div class="video-overlay"><div class="info">'+(t.duration||'?')+'s · '+(t.resolution||'?')+'</div>';
+        html += '<a href="'+t.videoUrls[v]+'" download target="_blank" class="dl-btn">⬇ Shkarko</a></div></div>';
+      }
+    }
+
+    if (t.status==='failed') {
+      html += '<div style="background:#ef444412;border:1px solid #ef444425;border-radius:7px;padding:10px;font-size:12px;color:var(--rd)">';
+      html += (typeof t.error==='string'?t.error:JSON.stringify(t.error)).substring(0,200);
+      html += '</div>';
+    }
+
+    html += '<div style="display:flex;gap:6px;margin-top:10px;justify-content:flex-end">';
+    if (t.videoUrls&&t.videoUrls[0]) html += '<button class="btn-sm" onclick="copyText(\''+t.videoUrls[0]+'\')">Kopjo URL</button>';
+    html += '<button class="btn-sm btn-danger" onclick="removeTask('+i+')">Fshi</button>';
+    html += '</div></div></div>';
+  }
+  el.innerHTML = html;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// RENDER DONE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderDone() {
+  var el = document.getElementById('done-list');
+  if (!DONE.length) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📂</div><div class="empty-text">Nuk ka video te perfunduara</div><div class="empty-sub">Videot e perfunduara do shfaqen ketu</div></div>';
+    return;
+  }
+  var html = '';
+  for (var i=0;i<DONE.length;i++) {
+    var d = DONE[i];
+    var dt = new Date(d.completed||d.created);
+    var ds = dt.getDate()+'/'+(dt.getMonth()+1)+'/'+dt.getFullYear()+' '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
+    var vUrl = (d.videoUrls&&d.videoUrls[0])||'';
+
+    html += '<div class="card">';
+    html += '<div class="card-header"><span style="font-weight:700;font-size:13px">'+(d.prompt||'Reference video').substring(0,40)+'</span><span class="badge badge-completed">Perfunduar</span></div>';
+    html += '<div class="card-body">';
+
+    if (vUrl) {
+      html += '<div class="video-wrap"><video src="'+vUrl+'" controls></video>';
+      html += '<div class="video-overlay"><div class="info">'+(d.duration||'?')+'s · '+(d.resolution||'?')+' · '+d.model+'</div>';
+      html += '<a href="'+vUrl+'" download target="_blank" class="dl-btn">⬇ Shkarko</a></div></div>';
+    }
+
+    html += '<div class="task-meta">';
+    html += '<div class="meta-item"><div class="meta-label">Model</div><div class="meta-val">'+d.model+'</div></div>';
+    html += '<div class="meta-item"><div class="meta-label">Data</div><div class="meta-val">'+ds+'</div></div>';
+    html += '</div>';
+
+    html += '<div style="display:flex;gap:6px;justify-content:flex-end">';
+    if (vUrl) html += '<button class="btn-sm" onclick="copyText(\''+vUrl+'\')">Kopjo URL</button>';
+    html += '<button class="btn-sm btn-danger" onclick="removeDone('+i+')">Fshi</button>';
+    html += '</div></div></div>';
+  }
+  el.innerHTML = html;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ACTIONS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function removeTask(i) { TASKS.splice(i,1); saveTasks(); renderActive(); }
+function removeDone(i) { DONE.splice(i,1); saveDone(); renderDone(); }
+function clearDone() { if(!confirm('Pastro gjithe historine?'))return; DONE=[]; saveDone(); renderDone(); toast('Historia u pastrua','success'); }
+function saveTasks() { localStorage.setItem('reapi_tasks',JSON.stringify(TASKS)); }
+function saveDone() { localStorage.setItem('reapi_done',JSON.stringify(DONE)); }
+
+function resetAll() {
+  document.getElementById('s-prompt').value='';
+  document.getElementById('s-img').value='';
+  document.getElementById('s-vid').value='';
+  document.getElementById('s-audio').value='';
+  document.getElementById('s-dur').value='5';
+  document.getElementById('s-res').value='1080P';
+  document.getElementById('s-size').value='adaptive';
+  document.getElementById('s-seed').value='-1';
+  document.getElementById('s-model').value='wan3.0-video';
+  previewImg(); previewVid(); calcCost();
+  toast('Forma u pastrua','success');
+}
+
+function copyText(t) {
+  try{navigator.clipboard.writeText(t);toast('URL u kopjua!','success');}
+  catch(e){toast('Nuk mund te kopjohet','error');}
+}
+
+function pasteField(id) {
+  navigator.clipboard.readText().then(function(t){
+    document.getElementById(id).value=t.trim();
+    if(id==='s-img')previewImg();
+    if(id==='s-vid')previewVid();
+  }).catch(function(){toast('Nuk mund te lexohet clipboard','error');});
+}
+
+function clearField(id) {
+  document.getElementById(id).value='';
+  if(id==='s-img')previewImg();
+  if(id==='s-vid')previewVid();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// PANELS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+document.querySelectorAll('.tab-inner').forEach(function(t){
+  t.onclick = function(){ switchPanel(t.dataset.panel); };
+});
+
+function switchPanel(id) {
+  document.querySelectorAll('.tab-inner').forEach(function(x){x.classList.remove('active')});
+  document.querySelectorAll('.tab-inner').forEach(function(x){if(x.dataset.panel===id)x.classList.add('active')});
+  ['p-active','p-done','p-settings'].forEach(function(p){document.getElementById(p).style.display=p===id?'block':'none'});
+  if(id==='p-done')renderDone();
+  if(id==='p-active')renderActive();
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TOAST
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+var toastTmr;
+function toast(msg, type) {
+  var el = document.getElementById('toast-el');
+  el.textContent = (type==='error'?'❌ ':'✅ ') + msg;
+  el.className = 'toast show toast-'+(type||'success');
+  clearTimeout(toastTmr);
+  toastTmr = setTimeout(function(){el.classList.remove('show')},4000);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// KEYBOARD
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+document.addEventListener('keydown', function(e) {
+  if ((e.ctrlKey||e.metaKey) && e.key==='Enter') { e.preventDefault(); generate(); }
+  if (e.key==='Escape') { resetAll(); }
+});
+
+init();
+</script>
+</body>
+</html>
