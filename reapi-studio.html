@@ -131,6 +131,26 @@ select{cursor:pointer;-webkit-appearance:none;background-image:url("data:image/s
 .btn-sm:hover{border-color:var(--br2);background:var(--bg4)}
 .btn-danger{color:var(--rd);border-color:#ef444430}
 .btn-danger:hover{background:#ef444415}
+
+.drop-zone{border:2px dashed var(--br2);border-radius:10px;padding:20px 16px;text-align:center;cursor:pointer;transition:all .25s;background:var(--bg3);margin-bottom:10px;position:relative;min-height:80px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--ac);background:#8b5cf608}
+.drop-zone.uploading{border-color:var(--yl);pointer-events:none}
+.drop-zone.uploaded{border-color:var(--gr);border-style:solid}
+.drop-zone-icon{font-size:28px;margin-bottom:6px;opacity:.5}
+.drop-zone-text{font-size:12px;color:var(--mu)}
+.drop-zone-text b{color:var(--ac)}
+.drop-zone-sub{font-size:10px;color:var(--mu);margin-top:4px}
+.drop-zone input[type=file]{display:none}
+.drop-zone .dz-default{display:flex;flex-direction:column;align-items:center}
+.drop-zone .preview-media{max-width:100%;max-height:160px;border-radius:6px;object-fit:contain}
+.drop-zone .file-name{font-size:10px;color:var(--tx2)}
+.upload-progress{width:100%;height:4px;background:var(--bg4);border-radius:2px;margin-top:8px;overflow:hidden}
+.upload-progress-bar{height:100%;background:var(--acg);border-radius:2px;transition:width .3s}
+.upload-status{font-size:10px;margin-top:4px;font-weight:600}
+.upload-status.success{color:var(--gr)}
+.upload-status.error{color:var(--rd)}
+.upload-status.uploading{color:var(--yl)}
+.url-or{text-align:center;font-size:10px;color:var(--mu);margin:-4px 0 6px;font-weight:600;text-transform:uppercase;letter-spacing:1px}
 </style>
 </head>
 <body>
@@ -167,41 +187,58 @@ select{cursor:pointer;-webkit-appearance:none;background-image:url("data:image/s
 
     <div class="section">
       <div class="section-head">Reference Image (Personi)</div>
+      <div class="drop-zone" id="dz-img" onclick="document.getElementById('fi-img').click()">
+        <input type="file" id="fi-img" accept="image/*">
+        <div class="dz-default">
+          <div class="drop-zone-icon">🖼</div>
+          <div class="drop-zone-text">Kliko ose terhiq foton ketu</div>
+          <div class="drop-zone-sub">JPG, PNG, WEBP deri 20MB</div>
+        </div>
+      </div>
+      <div class="url-or">ose vendos URL</div>
       <div class="url-box">
         <input id="s-img" placeholder="https://... foto e personit">
         <div class="url-actions">
           <button class="url-btn paste" title="Paste" onclick="pasteField('s-img')">📋</button>
-          <button class="url-btn clear" title="Pastro" onclick="clearField('s-img')">✕</button>
+          <button class="url-btn clear" title="Pastro" onclick="clearField('s-img');clearDZ('dz-img')">✕</button>
         </div>
-      </div>
-      <div id="img-preview" class="preview-box">
-        <div class="preview-icon">🖼</div>
-        <div class="preview-label">Vendos URL te fotos se personit</div>
       </div>
     </div>
 
     <div class="section">
       <div class="section-head">Reference Video</div>
+      <div class="drop-zone" id="dz-vid" onclick="document.getElementById('fi-vid').click()">
+        <input type="file" id="fi-vid" accept="video/*">
+        <div class="dz-default">
+          <div class="drop-zone-icon">🎬</div>
+          <div class="drop-zone-text">Kliko ose terhiq videon ketu</div>
+          <div class="drop-zone-sub">MP4, MOV, WEBM deri 200MB<br>Levizjet + audio do kopjohen</div>
+        </div>
+      </div>
+      <div class="url-or">ose vendos URL</div>
       <div class="url-box">
         <input id="s-vid" placeholder="https://... video referuese">
         <div class="url-actions">
           <button class="url-btn paste" title="Paste" onclick="pasteField('s-vid')">📋</button>
-          <button class="url-btn clear" title="Pastro" onclick="clearField('s-vid')">✕</button>
+          <button class="url-btn clear" title="Pastro" onclick="clearField('s-vid');clearDZ('dz-vid')">✕</button>
         </div>
-      </div>
-      <div id="vid-preview" class="preview-box">
-        <div class="preview-icon">🎬</div>
-        <div class="preview-label">Vendos URL te videos referuese<br><small>Levizjet + audio do kopjohen</small></div>
       </div>
     </div>
 
     <div class="section">
       <div class="section-head">Audio (Opsionale)</div>
+      <div class="drop-zone" id="dz-audio" onclick="document.getElementById('fi-audio').click()" style="min-height:60px;padding:14px">
+        <input type="file" id="fi-audio" accept="audio/*">
+        <div class="dz-default">
+          <div class="drop-zone-text" style="font-size:11px">🎵 Kliko ose terhiq audio ketu (MP3, WAV)</div>
+        </div>
+      </div>
+      <div class="url-or">ose vendos URL</div>
       <div class="url-box">
         <input id="s-audio" placeholder="https://... audio e jashtme (mp3)">
         <div class="url-actions">
           <button class="url-btn paste" title="Paste" onclick="pasteField('s-audio')">📋</button>
-          <button class="url-btn clear" title="Pastro" onclick="clearField('s-audio')">✕</button>
+          <button class="url-btn clear" title="Pastro" onclick="clearField('s-audio');clearDZ('dz-audio')">✕</button>
         </div>
       </div>
     </div>
@@ -217,13 +254,15 @@ select{cursor:pointer;-webkit-appearance:none;background-image:url("data:image/s
         <div>
           <label>Kohezgjatja</label>
           <select id="s-dur">
+            <option value="auto" selected>Auto (nga video)</option>
             <option value="2">2s</option>
-            <option value="5" selected>5s</option>
+            <option value="5">5s</option>
             <option value="10">10s</option>
             <option value="15">15s</option>
             <option value="20">20s</option>
             <option value="30">30s</option>
           </select>
+          <div id="dur-info" style="font-size:10px;color:var(--ac2);margin:-6px 0 6px;display:none"></div>
         </div>
         <div>
           <label>Rezolucioni</label>
@@ -365,6 +404,185 @@ var pollId = null;
 var generating = false;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// FILE UPLOAD (catbox.moe)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function formatSize(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB';}
+
+function uploadToCatbox(file, dzId, inputId){
+  var dz=document.getElementById(dzId);
+  dz.classList.add('uploading');
+  var old=dz.querySelector('.upload-progress');if(old)old.remove();
+  var oldS=dz.querySelector('.upload-status');if(oldS)oldS.remove();
+  dz.insertAdjacentHTML('beforeend','<div class="upload-progress"><div class="upload-progress-bar" style="width:0%"></div></div><div class="upload-status uploading">Duke ngarkuar... '+formatSize(file.size)+'</div>');
+  var bar=dz.querySelector('.upload-progress-bar');
+  var stat=dz.querySelector('.upload-status');
+  var fd=new FormData();
+  fd.append('reqtype','fileupload');
+  fd.append('fileToUpload',file);
+  var xhr=new XMLHttpRequest();
+  xhr.open('POST','https://catbox.moe/user/api.php');
+  xhr.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);bar.style.width=p+'%';stat.textContent='Duke ngarkuar... '+p+'%';}};
+  xhr.onload=function(){
+    dz.classList.remove('uploading');
+    if(xhr.status===200&&xhr.responseText.trim().startsWith('http')){
+      var url=xhr.responseText.trim();
+      document.getElementById(inputId).value=url;
+      dz.classList.add('uploaded');
+      bar.style.width='100%';
+      stat.className='upload-status success';stat.textContent='Ngarkuar me sukses!';
+      if(inputId==='s-vid')detectVideoDuration(url);
+      toast('Skedari u ngarkua: '+file.name,'success');
+    } else {
+      stat.className='upload-status error';stat.textContent='Deshtoi: '+(xhr.responseText||'').substring(0,60);
+      toast('Ngarkimi deshtoi!','error');
+    }
+  };
+  xhr.onerror=function(){dz.classList.remove('uploading');stat.className='upload-status error';stat.textContent='Gabim ne lidhje';toast('Gabim ne lidhje me catbox.moe','error');};
+  xhr.send(fd);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DRAG & DROP
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function setupDropZone(dzId,fiId,inputId,type){
+  var dz=document.getElementById(dzId);
+  var fi=document.getElementById(fiId);
+  ['dragenter','dragover'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();dz.classList.add('dragover');});});
+  ['dragleave','drop'].forEach(function(ev){dz.addEventListener(ev,function(e){e.preventDefault();e.stopPropagation();dz.classList.remove('dragover');});});
+  dz.addEventListener('drop',function(e){if(e.dataTransfer.files.length)handleFileDrop(e.dataTransfer.files[0],dzId,fiId,inputId,type);});
+  fi.addEventListener('change',function(){if(fi.files.length)handleFileDrop(fi.files[0],dzId,fiId,inputId,type);});
+}
+
+function handleFileDrop(file,dzId,fiId,inputId,type){
+  var dz=document.getElementById(dzId);
+  var old=dz.querySelector('.preview-media');if(old)old.remove();
+  var oldN=dz.querySelector('.file-name');if(oldN)oldN.remove();
+  var deflt=dz.querySelector('.dz-default');
+  var objUrl=URL.createObjectURL(file);
+  if(type==='image'){
+    if(deflt)deflt.style.display='none';
+    var img=document.createElement('img');img.className='preview-media';img.src=objUrl;
+    dz.insertBefore(img,dz.querySelector('.upload-progress')||null);
+  } else if(type==='video'){
+    if(deflt)deflt.style.display='none';
+    var vid=document.createElement('video');vid.className='preview-media';vid.src=objUrl;vid.controls=true;vid.muted=true;
+    dz.insertBefore(vid,dz.querySelector('.upload-progress')||null);
+    detectLocalVideoDuration(objUrl);
+  } else {
+    if(deflt)deflt.innerHTML='<div style="color:var(--gr)">🎵 '+file.name+'</div>';
+  }
+  var nm=document.createElement('div');nm.className='file-name';nm.style.cssText='font-size:10px;color:var(--tx2);margin-top:4px';nm.textContent=file.name+' ('+formatSize(file.size)+')';
+  dz.insertBefore(nm,dz.querySelector('.upload-progress')||null);
+  uploadToCatbox(file,dzId,inputId);
+}
+
+function clearDZ(dzId){
+  var dz=document.getElementById(dzId);
+  dz.classList.remove('uploaded','uploading','dragover');
+  var pm=dz.querySelector('.preview-media');if(pm){if(pm.src&&pm.src.startsWith('blob:'))URL.revokeObjectURL(pm.src);pm.remove();}
+  var fn=dz.querySelector('.file-name');if(fn)fn.remove();
+  var up=dz.querySelector('.upload-progress');if(up)up.remove();
+  var us=dz.querySelector('.upload-status');if(us)us.remove();
+  var deflt=dz.querySelector('.dz-default');if(deflt)deflt.style.display='';
+  if(dzId==='dz-vid'){detectedDuration=0;updateDurationUI();}
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// AUTO DURATION DETECTION
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+var detectedDuration=0;
+
+function detectLocalVideoDuration(objUrl){
+  var v=document.createElement('video');v.preload='metadata';
+  v.onloadedmetadata=function(){
+    var d=Math.round(v.duration);
+    detectedDuration=Math.max(2,Math.min(d,30));
+    updateDurationUI();calcCost();
+  };
+  v.src=objUrl;
+}
+
+function detectVideoDuration(url){
+  var v=document.createElement('video');v.preload='metadata';v.crossOrigin='anonymous';
+  v.onloadedmetadata=function(){
+    var d=Math.round(v.duration);
+    if(d>=1){detectedDuration=Math.max(2,Math.min(d,30));updateDurationUI();calcCost();}
+  };
+  v.onerror=function(){};
+  v.src=url;
+}
+
+function updateDurationUI(){
+  var sel=document.getElementById('s-dur');
+  var info=document.getElementById('dur-info');
+  var opt=sel.querySelector('option[value="auto"]');
+  if(detectedDuration>0){
+    opt.textContent='Auto ('+detectedDuration+'s nga video)';
+    sel.value='auto';
+    info.textContent='Kohezgjatja e videos reference: '+detectedDuration+'s';
+    info.style.display='block';
+  } else {
+    opt.textContent='Auto (nga video)';
+    info.style.display='none';
+  }
+}
+
+function getEffectiveDuration(){
+  var v=document.getElementById('s-dur').value;
+  if(v==='auto')return detectedDuration||5;
+  return parseInt(v)||5;
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// LIVE CREDITS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+var creditsTimer=null;
+
+function fetchCredits(){
+  if(!CFG.key)return;
+  var endpoints=['/v1/account/balance','/v1/user/balance','/v1/account','/v1/credits'];
+  tryNextEndpoint(endpoints,0);
+}
+
+function tryNextEndpoint(eps,i){
+  if(i>=eps.length)return;
+  apiFetch('GET',eps[i]).then(function(data){
+    var c=null;
+    if(typeof data==='object'){
+      c=data.credits||data.balance||data.credit_balance||data.remaining_credits;
+      if(!c&&data.data)c=data.data.credits||data.data.balance||data.data.credit_balance;
+      if(!c&&data.account)c=data.account.credits||data.account.balance;
+    }
+    if(typeof c==='number'&&c>0){
+      document.getElementById('credit-val').textContent=c.toLocaleString();
+      CFG._creditsEndpoint=eps[i];
+    } else {
+      tryNextEndpoint(eps,i+1);
+    }
+  }).catch(function(){tryNextEndpoint(eps,i+1);});
+}
+
+function refreshCredits(){
+  if(!CFG.key)return;
+  if(CFG._creditsEndpoint){
+    apiFetch('GET',CFG._creditsEndpoint).then(function(data){
+      var c=data.credits||data.balance||data.credit_balance||data.remaining_credits;
+      if(!c&&data.data)c=data.data.credits||data.data.balance||data.data.credit_balance;
+      if(!c&&data.account)c=data.account.credits||data.account.balance;
+      if(typeof c==='number')document.getElementById('credit-val').textContent=c.toLocaleString();
+    }).catch(function(){});
+  } else {
+    fetchCredits();
+  }
+}
+
+function startCreditsTimer(){
+  if(creditsTimer)clearInterval(creditsTimer);
+  fetchCredits();
+  creditsTimer=setInterval(refreshCredits,60000);
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // INIT
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function init() {
@@ -375,9 +593,20 @@ function init() {
   renderDone();
   calcCost();
   startPoll();
+  startCreditsTimer();
 
-  document.getElementById('s-img').addEventListener('input', previewImg);
-  document.getElementById('s-vid').addEventListener('input', previewVid);
+  setupDropZone('dz-img','fi-img','s-img','image');
+  setupDropZone('dz-vid','fi-vid','s-vid','video');
+  setupDropZone('dz-audio','fi-audio','s-audio','audio');
+
+  document.getElementById('s-img').addEventListener('input', function(){
+    previewUrlInDZ('dz-img',this.value.trim(),'image');
+  });
+  document.getElementById('s-vid').addEventListener('input', function(){
+    var url=this.value.trim();
+    previewUrlInDZ('dz-vid',url,'video');
+    if(url&&url.startsWith('http'))detectVideoDuration(url);
+  });
   document.getElementById('s-dur').addEventListener('change', calcCost);
   document.getElementById('s-res').addEventListener('change', calcCost);
   document.getElementById('s-model').addEventListener('change', calcCost);
@@ -404,6 +633,7 @@ function saveCfg() {
   localStorage.setItem('reapi_pro_cfg', JSON.stringify(CFG));
   updateStatus();
   startPoll();
+  startCreditsTimer();
   toast('Settings u ruajten!','success');
 }
 
@@ -465,25 +695,25 @@ function apiFetch(method, path, body) {
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// PREVIEW
+// URL PREVIEW IN DROP ZONES
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-function previewImg() {
-  var url = document.getElementById('s-img').value.trim();
-  var box = document.getElementById('img-preview');
-  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
-    box.innerHTML = '<img src="'+url+'" onerror="this.parentNode.innerHTML=\'<div class=preview-icon>⚠</div><div class=preview-label>Imazhi nuk u gjet</div>\'">';
+function previewUrlInDZ(dzId,url,type){
+  var dz=document.getElementById(dzId);
+  var old=dz.querySelector('.preview-media');if(old){if(old.src&&old.src.startsWith('blob:'))URL.revokeObjectURL(old.src);old.remove();}
+  var deflt=dz.querySelector('.dz-default');
+  if(url&&(url.startsWith('http://')||url.startsWith('https://'))){
+    if(deflt)deflt.style.display='none';
+    if(type==='image'){
+      var img=document.createElement('img');img.className='preview-media';img.src=url;
+      img.onerror=function(){if(deflt)deflt.style.display='';img.remove();};
+      dz.appendChild(img);
+    } else if(type==='video'){
+      var vid=document.createElement('video');vid.className='preview-media';vid.src=url;vid.controls=true;vid.muted=true;
+      vid.onerror=function(){if(deflt)deflt.style.display='';vid.remove();};
+      dz.appendChild(vid);
+    }
   } else {
-    box.innerHTML = '<div class="preview-icon">🖼</div><div class="preview-label">Vendos URL te fotos se personit</div>';
-  }
-}
-
-function previewVid() {
-  var url = document.getElementById('s-vid').value.trim();
-  var box = document.getElementById('vid-preview');
-  if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
-    box.innerHTML = '<video src="'+url+'" controls muted onerror="this.parentNode.innerHTML=\'<div class=preview-icon>⚠</div><div class=preview-label>Video nuk u gjet</div>\'"></video>';
-  } else {
-    box.innerHTML = '<div class="preview-icon">🎬</div><div class="preview-label">Vendos URL te videos referuese<br><small>Levizjet + audio do kopjohen</small></div>';
+    if(deflt)deflt.style.display='';
   }
 }
 
@@ -499,14 +729,14 @@ var PRICES = {
 
 function calcCost() {
   var model = document.getElementById('s-model').value;
-  var dur = parseInt(document.getElementById('s-dur').value)||5;
+  var dur = getEffectiveDuration();
   var res = document.getElementById('s-res').value;
   var p = PRICES[model]||{base:0.08,perSec:0.04};
   var resMult = res==='1080P'?1.5:res==='720P'?1:0.7;
   var cost = (p.base + p.perSec * dur) * resMult;
   var credits = Math.round(cost * 1000);
   document.getElementById('cost-val').textContent = '~$'+cost.toFixed(3);
-  document.getElementById('cost-credits').textContent = credits + ' credits';
+  document.getElementById('cost-credits').textContent = credits + ' credits (~'+dur+'s)';
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -521,7 +751,7 @@ function generate() {
   var imgUrl = document.getElementById('s-img').value.trim();
   var vidUrl = document.getElementById('s-vid').value.trim();
   var audioUrl = document.getElementById('s-audio').value.trim();
-  var dur = parseInt(document.getElementById('s-dur').value);
+  var dur = getEffectiveDuration();
   var res = document.getElementById('s-res').value;
   var size = document.getElementById('s-size').value;
   var seed = parseInt(document.getElementById('s-seed').value);
@@ -534,7 +764,7 @@ function generate() {
 
   var body = {
     model: model,
-    prompt: prompt || 'Generate video with reference character, same movements and audio',
+    prompt: prompt || 'Replace the person in the reference video with the person from the reference image. Keep all movements, poses, expressions, audio, background, and timing exactly the same. Only the person identity changes.',
     duration: dur,
     resolution: res,
     size: size,
@@ -583,6 +813,7 @@ function generate() {
     renderActive();
     startPoll();
     toast('Video po gjenerohet! ID: '+taskId.substring(0,16)+'...','success');
+    setTimeout(refreshCredits,3000);
     switchPanel('p-active');
   }).catch(function(err){
     var code = err.code||err.error_code||(err.error&&err.error.code)||err.status||'?';
@@ -759,12 +990,13 @@ function resetAll() {
   document.getElementById('s-img').value='';
   document.getElementById('s-vid').value='';
   document.getElementById('s-audio').value='';
-  document.getElementById('s-dur').value='5';
+  document.getElementById('s-dur').value='auto';
   document.getElementById('s-res').value='1080P';
   document.getElementById('s-size').value='adaptive';
   document.getElementById('s-seed').value='-1';
   document.getElementById('s-model').value='wan3.0-video';
-  previewImg(); previewVid(); calcCost();
+  clearDZ('dz-img');clearDZ('dz-vid');clearDZ('dz-audio');
+  detectedDuration=0;updateDurationUI();calcCost();
   toast('Forma u pastrua','success');
 }
 
@@ -775,16 +1007,17 @@ function copyText(t) {
 
 function pasteField(id) {
   navigator.clipboard.readText().then(function(t){
-    document.getElementById(id).value=t.trim();
-    if(id==='s-img')previewImg();
-    if(id==='s-vid')previewVid();
+    var v=t.trim();
+    document.getElementById(id).value=v;
+    if(id==='s-img')previewUrlInDZ('dz-img',v,'image');
+    if(id==='s-vid'){previewUrlInDZ('dz-vid',v,'video');if(v.startsWith('http'))detectVideoDuration(v);}
   }).catch(function(){toast('Nuk mund te lexohet clipboard','error');});
 }
 
 function clearField(id) {
   document.getElementById(id).value='';
-  if(id==='s-img')previewImg();
-  if(id==='s-vid')previewVid();
+  if(id==='s-img')previewUrlInDZ('dz-img','','image');
+  if(id==='s-vid'){previewUrlInDZ('dz-vid','','video');detectedDuration=0;updateDurationUI();calcCost();}
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
