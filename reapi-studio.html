@@ -406,7 +406,7 @@ var generating = false;
 // CORS proxy - needed when running from file:// protocol
 var CORS_PROXIES=['https://corsproxy.io/?url=','https://api.codetabs.com/v1/proxy?quest='];
 var activeCorsProxy=0;
-function needsProxy(){return window.location.protocol==='file:';}
+function needsProxy(){return !window.location.hostname.endsWith('reapi.ai');}
 function proxyUrl(url){return needsProxy()?CORS_PROXIES[activeCorsProxy]+encodeURIComponent(url):url;}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -436,11 +436,11 @@ function uploadFile(file, dzId, inputId){
 
 function tryUploadService(file,dzId,inputId,serviceIdx){
   if(serviceIdx>=UPLOAD_SERVICES.length){
-    var dz=document.getElementById(dzId);
-    dz.classList.remove('uploading');
-    var stat=dz.querySelector('.upload-status');
-    if(stat){stat.className='upload-status error';stat.textContent='Te gjitha sherbimet deshtuan. Vendos URL manualisht.';}
-    toast('Ngarkimi deshtoi ne te gjitha sherbimet. Perdor URL.','error');
+    if(file.type&&file.type.startsWith('image/')){
+      tryBase64ImageUpload(file,dzId,inputId);
+    } else {
+      uploadFailed(dzId);
+    }
     return;
   }
   var svc=UPLOAD_SERVICES[serviceIdx];
@@ -453,37 +453,70 @@ function tryUploadService(file,dzId,inputId,serviceIdx){
   var bar=dz.querySelector('.upload-progress-bar');
   var stat=dz.querySelector('.upload-status');
   if(stat)stat.textContent='Duke ngarkuar ne '+svc.name+'... '+formatSize(file.size);
+  if(bar)bar.style.width='30%';
 
   var fd=new FormData();
-  for(var k in svc.extra)fd.append(k,svc.extra[k]);
+  if(svc.extra){for(var k in svc.extra)fd.append(k,svc.extra[k]);}
   fd.append(svc.field,file);
 
   var uploadUrl=svc.noProxy?svc.url:proxyUrl(svc.url);
-  var xhr=new XMLHttpRequest();
-  xhr.open('POST',uploadUrl);
-  xhr.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);if(bar)bar.style.width=p+'%';if(stat)stat.textContent='Duke ngarkuar ne '+svc.name+'... '+p+'%';}};
-  xhr.onload=function(){
-    var url=svc.parse(xhr.responseText||'');
-    if(xhr.status>=200&&xhr.status<300&&url){
-      dz.classList.remove('uploading');
-      dz.classList.add('uploaded');
-      document.getElementById(inputId).value=url;
-      if(bar)bar.style.width='100%';
-      if(stat){stat.className='upload-status success';stat.textContent='Ngarkuar me sukses ne '+svc.name+'!';}
-      if(inputId==='s-vid')detectVideoDuration(url);
-      toast('Skedari u ngarkua: '+file.name,'success');
-    } else {
+  fetch(uploadUrl,{method:'POST',body:fd})
+    .then(function(r){
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      return r.text();
+    })
+    .then(function(text){
+      var url=svc.parse(text);
+      if(url){
+        dz.classList.remove('uploading');
+        dz.classList.add('uploaded');
+        document.getElementById(inputId).value=url;
+        if(bar)bar.style.width='100%';
+        if(stat){stat.className='upload-status success';stat.textContent='Ngarkuar me sukses ne '+svc.name+'!';}
+        if(inputId==='s-vid')detectVideoDuration(url);
+        toast('Skedari u ngarkua: '+file.name,'success');
+      } else {
+        tryUploadService(file,dzId,inputId,serviceIdx+1);
+      }
+    })
+    .catch(function(){
       tryUploadService(file,dzId,inputId,serviceIdx+1);
-    }
+    });
+}
+
+function tryBase64ImageUpload(file,dzId,inputId){
+  var dz=document.getElementById(dzId);
+  var stat=dz.querySelector('.upload-status');
+  if(stat)stat.textContent='Duke ngarkuar foto (base64)...';
+  var reader=new FileReader();
+  reader.onload=function(){
+    var b64=reader.result.split(',')[1];
+    var params=new URLSearchParams();
+    params.append('key','6d207e02198a847aa98d0a2a901485a5');
+    params.append('source',b64);
+    params.append('format','json');
+    fetch(proxyUrl('https://freeimage.host/api/1/upload'),{method:'POST',body:params})
+      .then(function(r){return r.json()})
+      .then(function(d){
+        if(d&&d.image&&d.image.url){
+          dz.classList.remove('uploading');dz.classList.add('uploaded');
+          document.getElementById(inputId).value=d.image.url;
+          var bar=dz.querySelector('.upload-progress-bar');if(bar)bar.style.width='100%';
+          if(stat){stat.className='upload-status success';stat.textContent='Ngarkuar ne freeimage.host!';}
+          toast('Foto u ngarkua!','success');
+        } else { uploadFailed(dzId); }
+      }).catch(function(){ uploadFailed(dzId); });
   };
-  xhr.onerror=function(){
-    tryUploadService(file,dzId,inputId,serviceIdx+1);
-  };
-  xhr.timeout=120000;
-  xhr.ontimeout=function(){
-    tryUploadService(file,dzId,inputId,serviceIdx+1);
-  };
-  xhr.send(fd);
+  reader.onerror=function(){uploadFailed(dzId);};
+  reader.readAsDataURL(file);
+}
+
+function uploadFailed(dzId){
+  var dz=document.getElementById(dzId);
+  dz.classList.remove('uploading');
+  var stat=dz.querySelector('.upload-status');
+  if(stat){stat.className='upload-status error';stat.textContent='Te gjitha sherbimet deshtuan. Vendos URL manualisht.';}
+  toast('Ngarkimi deshtoi ne te gjitha sherbimet. Perdor URL.','error');
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
