@@ -404,40 +404,68 @@ var pollId = null;
 var generating = false;
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-// FILE UPLOAD (catbox.moe)
+// FILE UPLOAD (multi-service fallback)
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function formatSize(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB';}
 
-function uploadToCatbox(file, dzId, inputId){
+var UPLOAD_SERVICES=[
+  {name:'0x0.st',url:'https://0x0.st',field:'file',extra:{},parse:function(t){var u=t.trim();return u.startsWith('http')?u:null;}},
+  {name:'tmpfiles.org',url:'https://tmpfiles.org/api/v1/upload',field:'file',extra:{},parse:function(t){try{var d=JSON.parse(t);if(d.data&&d.data.url)return d.data.url.replace('tmpfiles.org/','tmpfiles.org/dl/');}catch(e){}return null;}},
+  {name:'catbox.moe',url:'https://catbox.moe/user/api.php',field:'fileToUpload',extra:{reqtype:'fileupload'},parse:function(t){var u=t.trim();return u.startsWith('http')?u:null;}}
+];
+
+function uploadFile(file, dzId, inputId){
   var dz=document.getElementById(dzId);
   dz.classList.add('uploading');
   var old=dz.querySelector('.upload-progress');if(old)old.remove();
   var oldS=dz.querySelector('.upload-status');if(oldS)oldS.remove();
   dz.insertAdjacentHTML('beforeend','<div class="upload-progress"><div class="upload-progress-bar" style="width:0%"></div></div><div class="upload-status uploading">Duke ngarkuar... '+formatSize(file.size)+'</div>');
+  tryUploadService(file,dzId,inputId,0);
+}
+
+function tryUploadService(file,dzId,inputId,serviceIdx){
+  if(serviceIdx>=UPLOAD_SERVICES.length){
+    var dz=document.getElementById(dzId);
+    dz.classList.remove('uploading');
+    var stat=dz.querySelector('.upload-status');
+    if(stat){stat.className='upload-status error';stat.textContent='Te gjitha sherbimet deshtuan. Vendos URL manualisht.';}
+    toast('Ngarkimi deshtoi ne te gjitha sherbimet. Perdor URL.','error');
+    return;
+  }
+  var svc=UPLOAD_SERVICES[serviceIdx];
+  var dz=document.getElementById(dzId);
   var bar=dz.querySelector('.upload-progress-bar');
   var stat=dz.querySelector('.upload-status');
+  if(stat)stat.textContent='Duke ngarkuar ne '+svc.name+'... '+formatSize(file.size);
+
   var fd=new FormData();
-  fd.append('reqtype','fileupload');
-  fd.append('fileToUpload',file);
+  for(var k in svc.extra)fd.append(k,svc.extra[k]);
+  fd.append(svc.field,file);
+
   var xhr=new XMLHttpRequest();
-  xhr.open('POST','https://catbox.moe/user/api.php');
-  xhr.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);bar.style.width=p+'%';stat.textContent='Duke ngarkuar... '+p+'%';}};
+  xhr.open('POST',svc.url);
+  xhr.upload.onprogress=function(e){if(e.lengthComputable){var p=Math.round(e.loaded/e.total*100);if(bar)bar.style.width=p+'%';if(stat)stat.textContent='Duke ngarkuar ne '+svc.name+'... '+p+'%';}};
   xhr.onload=function(){
-    dz.classList.remove('uploading');
-    if(xhr.status===200&&xhr.responseText.trim().startsWith('http')){
-      var url=xhr.responseText.trim();
-      document.getElementById(inputId).value=url;
+    var url=svc.parse(xhr.responseText||'');
+    if(xhr.status>=200&&xhr.status<300&&url){
+      dz.classList.remove('uploading');
       dz.classList.add('uploaded');
-      bar.style.width='100%';
-      stat.className='upload-status success';stat.textContent='Ngarkuar me sukses!';
+      document.getElementById(inputId).value=url;
+      if(bar)bar.style.width='100%';
+      if(stat){stat.className='upload-status success';stat.textContent='Ngarkuar me sukses ne '+svc.name+'!';}
       if(inputId==='s-vid')detectVideoDuration(url);
       toast('Skedari u ngarkua: '+file.name,'success');
     } else {
-      stat.className='upload-status error';stat.textContent='Deshtoi: '+(xhr.responseText||'').substring(0,60);
-      toast('Ngarkimi deshtoi!','error');
+      tryUploadService(file,dzId,inputId,serviceIdx+1);
     }
   };
-  xhr.onerror=function(){dz.classList.remove('uploading');stat.className='upload-status error';stat.textContent='Gabim ne lidhje';toast('Gabim ne lidhje me catbox.moe','error');};
+  xhr.onerror=function(){
+    tryUploadService(file,dzId,inputId,serviceIdx+1);
+  };
+  xhr.timeout=120000;
+  xhr.ontimeout=function(){
+    tryUploadService(file,dzId,inputId,serviceIdx+1);
+  };
   xhr.send(fd);
 }
 
@@ -473,7 +501,7 @@ function handleFileDrop(file,dzId,fiId,inputId,type){
   }
   var nm=document.createElement('div');nm.className='file-name';nm.style.cssText='font-size:10px;color:var(--tx2);margin-top:4px';nm.textContent=file.name+' ('+formatSize(file.size)+')';
   dz.insertBefore(nm,dz.querySelector('.upload-progress')||null);
-  uploadToCatbox(file,dzId,inputId);
+  uploadFile(file,dzId,inputId);
 }
 
 function clearDZ(dzId){
