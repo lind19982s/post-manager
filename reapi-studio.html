@@ -459,7 +459,7 @@ function tryUploadService(file,dzId,inputId,serviceIdx){
   if(svc.extra){for(var k in svc.extra)fd.append(k,svc.extra[k]);}
   fd.append(svc.field,file);
 
-  var uploadUrl=svc.noProxy?svc.url:proxyUrl(svc.url);
+  var uploadUrl=svc.url;
   fetch(uploadUrl,{method:'POST',body:fd})
     .then(function(r){
       if(!r.ok)throw new Error('HTTP '+r.status);
