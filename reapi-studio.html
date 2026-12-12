@@ -405,8 +405,13 @@ var DONE = [];
 var pollId = null;
 var generating = false;
 
-// CORS proxy - needed when running from file:// protocol
-var CORS_PROXIES=['https://corsproxy.io/?url=','https://api.codetabs.com/v1/proxy?quest='];
+// CORS proxy - needed because reapi.ai has no CORS headers
+var CORS_PROXIES=[
+  'https://api.allorigins.win/raw?url=',
+  'https://corsproxy.io/?url=',
+  'https://api.codetabs.com/v1/proxy?quest=',
+  'https://corsproxy.org/?url='
+];
 var activeCorsProxy=0;
 function needsProxy(){return !window.location.hostname.endsWith('reapi.ai');}
 function proxyUrl(url){return needsProxy()?CORS_PROXIES[activeCorsProxy]+encodeURIComponent(url):url;}
@@ -625,7 +630,10 @@ function fetchCredits(){
 }
 
 function tryNextEndpoint(eps,i){
-  if(i>=eps.length)return;
+  if(i>=eps.length){
+    document.getElementById('credit-val').textContent='N/A';
+    return;
+  }
   apiFetch('GET',eps[i]).then(function(data){
     var c=null;
     if(typeof data==='object'){
@@ -759,10 +767,11 @@ function testApi() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // API
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-function apiFetch(method, path, body) {
+function apiFetch(method, path, body, _proxyIdx) {
   if (!CFG.key) return Promise.reject({message:'Vendos API Key!'});
+  var pi = typeof _proxyIdx==='number' ? _proxyIdx : activeCorsProxy;
   var targetUrl = CFG.url + path;
-  var fetchUrl = proxyUrl(targetUrl);
+  var fetchUrl = needsProxy() ? CORS_PROXIES[pi]+encodeURIComponent(targetUrl) : targetUrl;
   var opts = { method:method, headers:{'Authorization':'Bearer '+CFG.key,'Content-Type':'application/json'} };
   if (body) opts.body = JSON.stringify(body);
   return fetch(fetchUrl, opts).then(function(r){
@@ -772,11 +781,12 @@ function apiFetch(method, path, body) {
         throw j;
       });
     }
+    activeCorsProxy = pi;
     return r.json();
   }).catch(function(err){
-    if(needsProxy()&&activeCorsProxy<CORS_PROXIES.length-1){
-      activeCorsProxy++;
-      return apiFetch(method,path,body);
+    if(err && err.status) throw err;
+    if(needsProxy() && pi < CORS_PROXIES.length-1){
+      return apiFetch(method, path, body, pi+1);
     }
     throw err;
   });
@@ -906,7 +916,7 @@ function generate() {
   }).catch(function(err){
     var code = err.code||err.error_code||(err.error&&err.error.code)||err.status||'?';
     var msg = err.message||err.error_message||(err.error&&err.error.message)||'';
-    if(!msg&&String(code)==='?')msg='Failed to fetch - kontrollo API key dhe lidhjen e internetit';
+    if(!msg&&String(code)==='?')msg='Lidhja me serverin deshtoi. Provo perseri pas disa sekondash.';
     if (String(code)==='80006'||msg.indexOf('content review')>-1) {
       toast('ERROR 80006: Inputi nuk kaloi content review. Ndrysho promptin ose imazhin/videon.','error');
     } else {
