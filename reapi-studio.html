@@ -406,15 +406,16 @@ var pollId = null;
 var generating = false;
 
 // CORS proxy - needed because reapi.ai has no CORS headers
+// Only proxies that support POST with custom headers
 var CORS_PROXIES=[
-  'https://api.allorigins.win/raw?url=',
-  'https://corsproxy.io/?url=',
-  'https://api.codetabs.com/v1/proxy?quest=',
-  'https://corsproxy.org/?url='
+  {prefix:'https://corsproxy.io/?url=',encode:true},
+  {prefix:'https://thingproxy.freeboard.io/fetch/',encode:false},
+  {prefix:'https://corsproxy.org/?url=',encode:true}
 ];
 var activeCorsProxy=0;
 function needsProxy(){return !window.location.hostname.endsWith('reapi.ai');}
-function proxyUrl(url){return needsProxy()?CORS_PROXIES[activeCorsProxy]+encodeURIComponent(url):url;}
+function buildProxyUrl(url,idx){var p=CORS_PROXIES[idx!==undefined?idx:activeCorsProxy];return needsProxy()?(p.prefix+(p.encode?encodeURIComponent(url):url)):url;}
+function proxyUrl(url){return buildProxyUrl(url);}
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 // FILE UPLOAD (multi-service fallback)
@@ -769,25 +770,33 @@ function testApi() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 function apiFetch(method, path, body, _proxyIdx) {
   if (!CFG.key) return Promise.reject({message:'Vendos API Key!'});
-  var pi = typeof _proxyIdx==='number' ? _proxyIdx : activeCorsProxy;
+  var pi = typeof _proxyIdx==='number' ? _proxyIdx : 0;
   var targetUrl = CFG.url + path;
-  var fetchUrl = needsProxy() ? CORS_PROXIES[pi]+encodeURIComponent(targetUrl) : targetUrl;
+  var fetchUrl = buildProxyUrl(targetUrl, pi);
   var opts = { method:method, headers:{'Authorization':'Bearer '+CFG.key,'Content-Type':'application/json'} };
   if (body) opts.body = JSON.stringify(body);
+  var ctrl = new AbortController();
+  opts.signal = ctrl.signal;
+  var timer = setTimeout(function(){ctrl.abort();}, 15000);
   return fetch(fetchUrl, opts).then(function(r){
+    clearTimeout(timer);
     if (!r.ok) {
-      return r.json().catch(function(){return {}}).then(function(j){
+      return r.text().then(function(txt){
+        var j={};try{j=JSON.parse(txt)}catch(e){j={message:txt}}
         j.status = r.status;
-        throw j;
+        if(r.status>=400&&r.status<500&&r.status!==403&&r.status!==405) throw j;
+        throw {_proxyErr:true, status:r.status, message:j.message||txt};
       });
     }
     activeCorsProxy = pi;
     return r.json();
   }).catch(function(err){
-    if(err && err.status) throw err;
+    clearTimeout(timer);
+    if(err && err.status && !err._proxyErr) throw err;
     if(needsProxy() && pi < CORS_PROXIES.length-1){
       return apiFetch(method, path, body, pi+1);
     }
+    if(err && err._proxyErr) throw {status:err.status, message:err.message};
     throw err;
   });
 }
